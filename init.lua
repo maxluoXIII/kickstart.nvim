@@ -467,9 +467,14 @@ require('lazy').setup({
         -- `build` is used to run some command when the plugin is installed/updated.
         -- This is only run then, not every time Neovim starts up.
         -- cmake no longer supports versions < 3.5, which fzf still uses
-        build = (get_cmake_version()['major'] >= 4)
-            and 'cmake -S. -Bbuild -DCMAKE_POLICY_VERSION_MINIMUM=4.0 -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release'
-          or 'cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release',
+        build = function(plugin)
+          if get_cmake_version()['major'] >= 4 then
+            vim.system({ 'cmake', '-S.', '-Bbuild', '-DCMAKE_POLICY_VERSION_MINIMUM=4.0', '-DCMAKE_BUILD_TYPE=Release' }, { cwd = plugin.dir }):wait()
+          else
+            vim.system({ 'cmake', '-S.', '-Bbuild', '-DCMAKE_BUILD_TYPE=Release' }, { cwd = plugin.dir }):wait()
+          end
+          vim.system({ 'cmake', '--build', 'build', '--config', 'Release' }, { cwd = plugin.dir }):wait()
+        end,
 
         -- `cond` is a condition used to determine whether this plugin should be
         -- installed and loaded.
